@@ -47,7 +47,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 @media(max-width:760px){#lb{grid-template-columns:1fr;grid-template-rows:200px minmax(0,1fr)}#go{right:16px;bottom:14px}}
 </style>
 <div id="lobby">
- <header><h1>Лошадиная ферма <span>Максима, Даши и их друзей</span></h1><p>Собери лошадь, позови корги — и в путь! Играйте вместе с друзьями. <small style="opacity:.6">версия 11</small></p></header>
+ <header><h1>Лошадиная ферма <span>Максима, Даши и их друзей</span></h1><p>Собери лошадь, позови корги — и в путь! Играйте вместе с друзьями. <small style="opacity:.6">версия 12</small></p></header>
  <div id="lb">
   <div id="pvbox"><canvas id="pv"></canvas><div id="pvname"></div></div>
   <div id="form"></div>
@@ -166,7 +166,7 @@ button{font:inherit;cursor:pointer;color:inherit}
  <button class="b p" id="buildbtn" data-a="build">Строить</button>
  <div id="buildbar" class="p"><div id="bsw"></div><button class="bb" data-a="place">Поставить</button><button class="bb rm" data-a="unplace">Убрать</button></div>
  <div id="menu" class="p"><h3>Меню</h3><b>Камера</b><div class="row"><button class="tx" id="mtp" data-a="tp">От третьего лица</button><button class="tx" id="mfp" data-a="fp">От первого лица</button></div>
-  <div class="mcol"><button class="mb" data-a="horse">Сменить лошадь</button><button class="mb" data-a="rot">Повернуть экран</button><button class="mb" data-a="help">Как играть</button><button class="mb lob" data-a="lobby">Выйти в лобби</button><button class="mb done" data-a="mclose">Закрыть</button></div></div>
+  <div class="mcol"><button class="mb" id="mq" data-a="gq">Графика: красивая</button><button class="mb" data-a="horse">Сменить лошадь</button><button class="mb" data-a="rot">Повернуть экран</button><button class="mb" data-a="help">Как играть</button><button class="mb lob" data-a="lobby">Выйти в лобби</button><button class="mb done" data-a="mclose">Закрыть</button></div></div>
  <div id="horsep" class="p"><h3>Моя лошадь</h3><div class="rows"></div><button class="done" data-a="hclose">Готово</button></div>
  <div id="portrait" class="p">Поверни планшет горизонтально<button data-a="rot">Повернуть экран</button></div>
  <div id="dogmenu" class="p">
@@ -197,6 +197,9 @@ button{font:inherit;cursor:pointer;color:inherit}
 <script>
 {
 const T=THREE;
+const DIAG={err:[],fps:0,sent:0,recv:0};
+addEventListener('error',e=>{DIAG.err.push(String(e.message||e).slice(0,140)+' @'+(e.lineno||''));DIAG.err=DIAG.err.slice(-6)});
+addEventListener('unhandledrejection',e=>{DIAG.err.push('rej:'+String(e.reason&&e.reason.message||e.reason).slice(0,120));DIAG.err=DIAG.err.slice(-6)});
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const rid=()=>Math.random().toString(36).slice(2,10);
@@ -456,14 +459,15 @@ const NETS=[];{const spots=[];for(let i=4;i<N-4;i++)for(let j=4;j<N-4;j++){const
  NETS.forEach(n=>setNet(n,1));function setNet(n,on){const m4=new T.Matrix4(),q=new T.Quaternion(),s=new T.Vector3(),p=new T.Vector3();n.pl.forEach(([x,z,h],i)=>{const sc=on?1:0.001;st.setMatrixAt(n.i0+i,m4.compose(p.set(x,n.y+h/2,z),q,s.set(.1*sc,h*sc,.1*sc)));lv.setMatrixAt(n.i0+i,m4.compose(p.set(x,n.y+h*.7,z),q.setFromEuler(new T.Euler(0,i,0)),s.set(.5*sc,.14*sc,.22*sc)))});st.instanceMatrix.needsUpdate=true;lv.instanceMatrix.needsUpdate=true}
  window.__setNet=setNet;scene.add(st,lv)}
 // grass tufts & flowers
+const GRASSM=[];
 {function crossGeo(w,hh){const g=new T.BufferGeometry(),p=[],uv=[],n=[];const q=(ax,az)=>{const x1=-ax*w/2,z1=-az*w/2,x2=ax*w/2,z2=az*w/2;p.push(x1,0,z1,x2,0,z2,x2,hh,z2,x1,0,z1,x2,hh,z2,x1,hh,z1);uv.push(0,0,1,0,1,1,0,0,1,1,0,1);for(let i=0;i<6;i++)n.push(0,1,0)};q(1,0);q(0,1);
   g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));return g}
  const skip=(x,z)=>(Math.abs(x)<14&&z>5&&z<21)||(x>-21&&x<-11&&z>-9&&z<5)||(x>11&&x<21&&z>-7&&z<3)||(Math.abs(x)<8&&z>-18&&z<-14);
  const G=[],F=[[],[],[]];for(let i=2;i<N-2;i++)for(let j=2;j<N-2;j++){const x=i-HF,z=j-HF,h=colH(i,j);if(!isGrass(h)||skip(x,z))continue;
   const v=hash(x*1.11+.5,z*.93+.2);if(v<.42)G.push([x+(hash(x,z+.5)-.5)*.7,h,z+(hash(x+.5,z)-.5)*.7,.7+hash(z,x)*.7,hash(x*2,z)*3]);
   else if(v>.975)F[Math.floor(hash(x*3,z*3)*3)%3].push([x+(hash(x,z+.5)-.5)*.6,h,z+(hash(x+.5,z)-.5)*.6,.8+hash(z,x)*.4,hash(x*2,z)*3])}
- const put=(arr,tex,geo,tint)=>{if(!arr.length)return;const im=new T.InstancedMesh(geo,new T.MeshLambertMaterial({map:tex,alphaTest:.5,side:T.DoubleSide}),arr.length),m4=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),sc=new T.Vector3(),p=new T.Vector3(),c=new T.Color();
-  arr.forEach(([x,y,z,s0,r],k)=>{im.setMatrixAt(k,m4.compose(p.set(x,y,z),q.setFromEuler(e.set(0,r,0)),sc.set(s0,s0,s0)));if(tint){const t=.85+hash(x,z*1.3)*.3;c.setRGB(t,t,t);im.setColorAt(k,c)}});scene.add(im)};
+ const put=(arr,tex,geo,tint)=>{if(!arr.length)return;GRASSM.push(0);const im=new T.InstancedMesh(geo,new T.MeshLambertMaterial({map:tex,alphaTest:.5,side:T.DoubleSide}),arr.length),m4=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),sc=new T.Vector3(),p=new T.Vector3(),c=new T.Color();
+  arr.forEach(([x,y,z,s0,r],k)=>{im.setMatrixAt(k,m4.compose(p.set(x,y,z),q.setFromEuler(e.set(0,r,0)),sc.set(s0,s0,s0)));if(tint){const t=.85+hash(x,z*1.3)*.3;c.setRGB(t,t,t);im.setColorAt(k,c)}});GRASSM[GRASSM.length-1]=im;scene.add(im)};
  const g1=crossGeo(.9,.65),g2=crossGeo(.7,.7);put(G,TX.tuft,g1,true);put(F[0],TX.fr,g2);put(F[1],TX.fy,g2);put(F[2],TX.fp,g2)}
 // stable
 {const X=-16,Z=-2,y=FLAT;const wc='#a0522d',rc='#7b2d26';
@@ -664,7 +668,9 @@ function openHorse(){const w=$('horsep');w.querySelector('.rows').innerHTML=rows
  w.querySelectorAll('.rows button').forEach(b=>b.onclick=()=>{setRaw(b.dataset.p,b.dataset.v);rebuildHorse();openHorse()});
  w.querySelectorAll('.rows input').forEach(i=>{i.value=getv(i.dataset.p);i.onchange=()=>{setRaw(i.dataset.p,i.value);rebuildHorse()}})}
 function rebuildHorse(){scene.remove(myHorse.g);myHorse=makeHorse(cfg.horse);scene.add(myHorse.g);const hl=label(cfg.horse.hname||'Лошадь','#ffe08a');hl.scale.set(1.8,.45,1);hl.position.y=3.1/BREEDS[cfg.horse.breed].s;myHorse.g.add(hl);SFX.neigh()}
-let fp=false;
+let fp=false,quality='hi';try{quality=localStorage.getItem('lk2q')||'auto'}catch(e){}
+function applyQ(q){const lo=q==='lo';R3.setPixelRatio(lo?Math.min(1,devicePixelRatio):Math.min(1.5,devicePixelRatio));GRASSM.forEach(m=>m&&(m.visible=!lo));scene.fog.near=lo?28:40;scene.fog.far=lo?70:100;cam.far=lo?80:130;cam.updateProjectionMatrix();resize();const b=$('mq');if(b)b.textContent='Графика: '+(lo?'быстрая':'красивая')}
+let curQ='hi';
 function openWardrobe(){const w=$('wardrobe');w.querySelector('.rows').innerHTML=rowsHTML(LOOKROWS);w.classList.add('on');
  w.querySelectorAll('.rows button').forEach(b=>b.onclick=()=>{setRaw(b.dataset.p,b.dataset.v);rebuildMe();openWardrobe()})}
 function rebuildMe(){const old=myAv;myAv=makeAvatar(cfg.look);myAv.g.position.copy(old.g.position);myAv.g.rotation.copy(old.g.rotation);scene.remove(old.g);scene.add(myAv.g);const l=label(cfg.name);l.position.y=2.4;myAv.g.add(l)}
@@ -703,6 +709,7 @@ function startMqtt(code){const base='loshadinyi-krai/v1/'+code+'/p/',bbase='losh
   const retry=()=>{if(x.c!==c)return;x.ok=false;x.c=null;status();setTimeout(()=>go(i),4000)};
   c.on('close',retry);c.on('error',()=>{})}
  BROKERS.forEach((_,i)=>go(i));status();
+ setInterval(()=>{const d=JSON.stringify({v:VER,n:cfg.name,room:cfg.room,net:$('net').textContent,conns:conns.map(x=>x.ok?1:0),peers:Object.keys(states).length,fps:DIAG.fps,q:curQ,sent:DIAG.sent,recv:DIAG.recv,err:DIAG.err,ua:navigator.userAgent.slice(0,110),t:Date.now()});for(const x of live()){try{x.c.publish('loshadinyi-krai/diag/'+cfg.bid,d,{qos:0,retain:true})}catch(e){}}},5000);
  setInterval(()=>{const now=Date.now();for(const k in seenAt)if(now-seenAt[k]>6000){delete seenAt[k];delete states[k]}shim.cb&&shim.cb(Object.values(states))},150);
  setInterval(status,3000)}
 const TURN={username:'openrelayproject',credential:'openrelayproject'};
@@ -730,7 +737,7 @@ function stOf(p){if(!p||typeof p!=='object')return null;const c=[p.presence,p.st
 function onPeers(list){const arr=Array.isArray(list)?list:Object.values(list||{});const live=new Set();
  for(const p of arr){const st=stOf(p);if(!st||st.pid===me.pid)continue;live.add(st.pid);let r=R[st.pid];
   const fresh=!r;if(!r){r=R[st.pid]={st,x:st.x||0,y:st.y||FLAT,z:st.z||0,ry:st.ry||0,hx:st.hx||0,hz:st.hz||0,hry:0,dx:0,dz:0,dry:0};toast((st.n||'Игрок')+' в игре!')}
-  r.st=st;r.mnt=!!(st.m||st.pr);
+  if(r.st&&r.st!==st){if(!st.h)st.h=r.st.h;if(!st.lk)st.lk=r.st.lk;if(!st.dn)st.dn=r.st.dn}r.st=st;r.mnt=!!(st.m||st.pr);DIAG.recv++;
   (st.t||[]).forEach(t=>{const k='t'+st.pid+':'+t.i;if(seen.has(k))return;seen.add(k);if(!fresh)spawnProj(t.k,t.p,t.v,st.pid,t.i)});
   (st.gh||[]).forEach(g=>{const k='g'+st.pid+':'+g.i;if(seen.has(k))return;seen.add(k);sc(g.b).hit++});
   (st.pk||[]).forEach(q=>{const k='p'+st.pid+':'+q.i;if(seen.has(k))return;seen.add(k);sc(st.pid).pee++;if(fresh)return;
@@ -740,11 +747,13 @@ function onPeers(list){const arr=Array.isArray(list)?list:Object.values(list||{}
  for(const k of Object.keys(R))if(!live.has(k)){const r=R[k];[r.av,r.hs,r.dg,r.lb].forEach(o=>o&&scene.remove(o.g||o));toast((r.st.n||'Игрок')+' вышел(ла)');delete R[k]}
  const names=Object.values(R).map(r=>r.st.n||'?');if(names.length)setNet('В игре '+(names.length+1)+': ты, '+names.slice(0,6).join(', ')+(names.length>6?' и ещё '+(names.length-6):'')+' (комната «'+cfg.room+'»)');else if(!(room&&room.cb))setNet('В сети. Ждём остальных… (комната «'+cfg.room+'»)')}
 let lastSend=0;
-function send(){if(!room)return;const now=Date.now();if(now-lastSend<130)return;lastSend=now;
+let lastFull=0;
+function send(){if(!room)return;const now=Date.now();if(now-lastSend<200)return;lastSend=now;const full=now-lastFull>2000;if(full)lastFull=now;
  myT=myT.filter(t=>now-t.ts<4000).slice(-6);myGh=myGh.slice(-20);myPk=myPk.slice(-6);
  const f=v=>Math.round(v*100)/100;
- const s={pid:me.pid,n:cfg.name||'Игрок',c:cfg.look.shirt,lk:cfg.look,x:f(me.x),y:f(me.y),z:f(me.z),ry:f(me.ry),sp:f(me.spd),m:me.mounted?1:0,pr:me.prank?1:0,sk:me.stick?1:0,h:cfg.horse,hx:f(horseSt.x),hy:f(horseSt.y),hz:f(horseSt.z),hry:f(horseSt.ry),
+ const s={pid:me.pid,n:cfg.name||'Игрок',c:cfg.look.shirt,lk:full?cfg.look:undefined,x:f(me.x),y:f(me.y),z:f(me.z),ry:f(me.ry),sp:f(me.spd),m:me.mounted?1:0,pr:me.prank?1:0,sk:me.stick?1:0,h:full?cfg.horse:undefined,hx:f(horseSt.x),hy:f(horseSt.y),hz:f(horseSt.z),hry:f(horseSt.ry),
   dg:[f(dogSt.x),f(dogSt.z),f(dogSt.ry),dogSt.a==='follow'||dogSt.a==='walk'?(dogSt.spd>.1?'run':'sit'):dogSt.a],dn:cfg.dog,t:myT.map(({i,k,p,v})=>({i,k,p,v})),gh:myGh,pk:myPk,pe:myPe,pc:myPc,nt:me.nettles,bt:me.best};
+ if(!full)delete s.dn;DIAG.sent++;
  try{const r=room.presence(s);if(r&&r.catch)r.catch(()=>{})}catch(e){}}
 function updRemotes(dt,owner){const k=Math.min(1,dt*10);
  for(const r of Object.values(R)){const s=r.st;
@@ -780,6 +789,7 @@ function action(a){switch(a){
  case'rot':goLandscape().then(ok=>{setTimeout(checkPortrait,400);if(!ok){portraitHidden=true;checkPortrait();toast('Не получилось повернуть само. Включи «Автоповорот» в шторке планшета и поверни его.',5000)}});break;
  case'build':buildToggle();break;case'place':placeBlock();break;case'unplace':removeBlock();break;
  case'menu':$('menu').classList.toggle('on');renderMenu();break;case'mclose':$('menu').classList.remove('on');break;
+ case'gq':curQ=curQ==='lo'?'hi':'lo';try{localStorage.setItem('lk2q',curQ)}catch(e){}applyQ(curQ);break;
  case'fp':fp=true;pitch=.35;renderMenu();break;case'tp':fp=false;pitch=.35;renderMenu();break;
  case'horse':$('menu').classList.remove('on');openHorse();break;case'hclose':$('horsep').classList.remove('on');break;
  case'lobby':saveGame();blocksChanged();setTimeout(()=>location.reload(),150);break;
@@ -790,7 +800,9 @@ function action(a){switch(a){
 let prankOwnerCache=null,uiT=0,mmT=0,last=performance.now();
 function resize(){const w=innerWidth,h=innerHeight;R3.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);
+let fpsN=0,fpsT=0,autoT=0;
 function frame(){if(!playing)return;requestAnimationFrame(frame);const now=performance.now();let dt=Math.min(.05,(now-last)/1000);last=now;
+ fpsN++;if(now-fpsT>1000){DIAG.fps=Math.round(fpsN*1000/(now-fpsT));fpsN=0;fpsT=now;if(quality==='auto'&&curQ==='hi'){autoT++;if(autoT>=3&&autoT<=8&&DIAG.fps<24){curQ='lo';applyQ('lo');toast('Включена быстрая графика, чтобы игра не тормозила',2500)}}}
  const B=BREEDS[cfg.horse.breed]||BREEDS.skakun;
  // input
  if(sleepT>0){sleepT-=dt;if(sleepT<=0)wake()}
@@ -897,10 +909,10 @@ function start(){au();cfg.name=(cfg.name||'').trim();
  catM=makeCat();scene.add(catM.g);const cl=label('кот Коржик','#d7dbe2');cl.scale.set(1.6,.4,1);cl.position.y=1.2;catM.g.add(cl);
  golden=makeHorse(Object.assign({},cfg.horse,{breed:'skakun',mane:'#ff4d4d'}),true);scene.add(golden.g);const gl=label('Конь Писун','#ffd700');gl.position.y=3.3;golden.g.add(gl);
  goldenCol=new T.Mesh(new T.CylinderGeometry(.7,.7,40,10,1,true),new T.MeshBasicMaterial({color:0xffd200,transparent:true,opacity:.15,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}));scene.add(goldenCol);
- sc(me.pid);loadBlocks();renderBuildbar();const loaded=loadGame();resize();playing=true;setTimeout(checkPortrait,800);last=performance.now();frame();connect();
+ sc(me.pid);loadBlocks();renderBuildbar();curQ=quality==='lo'?'lo':'hi';applyQ(curQ);const loaded=loadGame();resize();playing=true;setTimeout(checkPortrait,800);last=performance.now();frame();connect();
  if(loaded)toast('Игра сохранена — продолжаем с того же места!',3500);else{setTimeout(()=>toast('Где-то бродит золотой конь Писун — ищи золотой столб!',4000),1500);$('help').classList.add('on')}}
 $('go').onclick=start;
-const VER=11;
+const VER=12;
 function checkUpd(){fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/версия (\d+)</);if(m&&+m[1]>VER){$('upd').style.display='block'}}).catch(()=>{})}
 setTimeout(checkUpd,4000);setInterval(checkUpd,90000);
 function toast2(t){const e=$('lmsg');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',3000)}

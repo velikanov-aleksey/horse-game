@@ -47,7 +47,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 @media(max-width:760px){#lb{grid-template-columns:1fr;grid-template-rows:200px minmax(0,1fr)}#go{right:16px;bottom:14px}}
 </style>
 <div id="lobby">
- <header><h1>Лошадиная ферма <span>Максима, Даши и их друзей</span></h1><p>Собери лошадь, позови корги — и в путь! Играйте вместе с друзьями. <small style="opacity:.6">версия 12</small></p></header>
+ <header><h1>Лошадиная ферма <span>Максима, Даши и их друзей</span></h1><p>Собери лошадь, позови корги — и в путь! Играйте вместе с друзьями. <small style="opacity:.6">версия 13</small></p></header>
  <div id="lb">
   <div id="pvbox"><canvas id="pv"></canvas><div id="pvname"></div></div>
   <div id="form"></div>
@@ -209,7 +209,7 @@ function fbm(x,y){let s=0,a=.5,f=1;for(let k=0;k<4;k++){s+=a*vnoise(x*f,y*f);f*=
 
 /* ---------- settings ---------- */
 let S={};try{S=JSON.parse(localStorage.getItem('lk2')||'{}')}catch(e){}
-const cfg={name:S.name||'',look:Object.assign({shirt:S.shirt||'#e8453c',pants:'#e9e2cf',hat:'helmet',hatc:S.helmet||'#1d1d1d',hair:'short',hairc:'#6b3a1e'},S.look||{}),room:S.room||'семья',dog:(!S.dog||S.dog==='Коржик')?'Кора':S.dog,
+const cfg={room:'семья',name:S.name||'',look:Object.assign({shirt:S.shirt||'#e8453c',pants:'#e9e2cf',hat:'helmet',hatc:S.helmet||'#1d1d1d',hair:'short',hairc:'#6b3a1e'},S.look||{}),dog:(!S.dog||S.dog==='Коржик')?'Кора':S.dog,
  horse:Object.assign({hname:'Звёздочка',breed:'skakun',coat:'#6b3a1e',mane:'#1b1b1b',mark:'star',saddle:'#5a2d0c',blanket:'#2f7de1',bridle:'#3b2414',wraps:'#ffffff',bonnet:'none',whip:'yes'},S.horse||{})};
 if(!cfg.bid)cfg.bid=rid();cfg.bid=String(S.bid||cfg.bid);
 function save(){try{localStorage.setItem('lk2',JSON.stringify(cfg))}catch(e){}}
@@ -351,7 +351,7 @@ const OPT=[
  ['Лошадь',[['horse.hname','Кличка','input'],['horse.breed','Порода',Object.entries(BREEDS).map(([k,v])=>[k,v.n])],['horse.coat','Масть',['#6b3a1e','#1b1b1b','#eeeeee','#b5561b','#9a9a9a','#d9b26f','#f4a6c8','#8fc4f0','#a78bd8']],['horse.mane','Грива и хвост',['#1b1b1b','#f4f1ea','#6b3a1e','#e8c26a','#ff7eb6','#7d3cff','#2f7de1']],['horse.mark','Отметины',[['none','Нет'],['star','Звёздочка'],['socks','Носочки'],['spots','Пятна'],['pinto','Пегая']]]]],
  ['Снаряжение',[['horse.saddle','Седло',['#5a2d0c','#1b1b1b','#8b5a2b','#c0392b','#2f7de1','#ff7eb6']],['horse.blanket','Вальтрап',['none','#2f7de1','#c0392b','#35a853','#ffffff','#ff7eb6','#7d3cff']],['horse.bridle','Уздечка',['#3b2414','#1b1b1b','#c0392b','#2f7de1','#ff7eb6']],['horse.wraps','Ногавки',['none','#ffffff','#2f7de1','#ff7eb6','#35a853','#1b1b1b']],['horse.bonnet','Ушки',['none','#ffffff','#2f7de1','#ff7eb6','#1b1b1b']],['horse.whip','Хлыст',[['yes','Есть'],['no','Нет']]]]],
  ['Корги',[['dog','Кличка корги','input']]],
- ['Комната',[['room','Код комнаты — одинаковый у всех троих','input']]]];
+ ];
 const getv=p=>p.split('.').reduce((o,k)=>o[k],cfg);
 function setv(p,v){const k=p.split('.');let o=cfg;while(k.length>1)o=o[k.shift()];o[k[0]]=v;save();renderForm();rebuildPreview()}
 function rowsHTML(rows){return rows.map(([p,lab,o])=>{
@@ -701,7 +701,7 @@ function startMqtt(code){const base='loshadinyi-krai/v1/'+code+'/p/',bbase='losh
  const live=()=>conns.filter(x=>x.ok);
  const shim={cb:null,presence(s){const m=JSON.stringify(s);for(const x of live()){try{x.c.publish(base+s.pid,m,{qos:0})}catch(e){}}},pubBlocks(list){const m=JSON.stringify(list);for(const x of live()){try{x.c.publish(bbase+cfg.bid,m,{qos:1,retain:true})}catch(e){}}},onPeers(fn){shim.cb=fn}};
  room=shim;shim.onPeers(onPeers);
- const status=()=>{const n=live().length;if(!Object.keys(states).filter(k=>k!==me.pid).length)setNet(n?'В сети (комната «'+cfg.room+'», серверов: '+n+'). Ждём остальных…':'Подключение к серверу игры…')};
+ const status=()=>{const n=live().length;if(!Object.keys(states).filter(k=>k!==me.pid).length)setNet(n?'В сети (общий мир, серверов: '+n+'). Ждём остальных…':'Подключение к серверу игры…')};
  function go(i){const x=conns[i]||(conns[i]={ok:false,c:null});let c;
   try{c=x.c=mqtt.connect(BROKERS[i],{clientId:'lk_'+me.pid+'_'+i+rid().slice(0,3),clean:true,connectTimeout:9000,reconnectPeriod:0,keepalive:30,will:{topic:base+me.pid,payload:'',qos:0,retain:false}})}catch(e){setTimeout(()=>go(i),8000);return}
   c.on('connect',()=>{if(x.c!==c)return;x.ok=true;c.subscribe(base+'+');c.subscribe(bbase+'+');try{c.publish(bbase+cfg.bid,JSON.stringify(myBlocks()),{qos:1,retain:true})}catch(e){}status()});
@@ -745,7 +745,7 @@ function onPeers(list){const arr=Array.isArray(list)?list:Object.values(list||{}
    if(q.to===me.pid){spray(from,()=>({x:me.x,y:me.y+1.2,z:me.z}),1.6);setTimeout(()=>{flash('ovPee',2600);me.wet=6},500)}
    else{const v=R[q.to];spray(from,v?()=>({x:v.x,y:v.y+1,z:v.z}):()=>({x:r.x,y:r.y,z:r.z}),1.6)}})}
  for(const k of Object.keys(R))if(!live.has(k)){const r=R[k];[r.av,r.hs,r.dg,r.lb].forEach(o=>o&&scene.remove(o.g||o));toast((r.st.n||'Игрок')+' вышел(ла)');delete R[k]}
- const names=Object.values(R).map(r=>r.st.n||'?');if(names.length)setNet('В игре '+(names.length+1)+': ты, '+names.slice(0,6).join(', ')+(names.length>6?' и ещё '+(names.length-6):'')+' (комната «'+cfg.room+'»)');else if(!(room&&room.cb))setNet('В сети. Ждём остальных… (комната «'+cfg.room+'»)')}
+ const names=Object.values(R).map(r=>r.st.n||'?');if(names.length)setNet('В игре '+(names.length+1)+': ты, '+names.slice(0,6).join(', ')+(names.length>6?' и ещё '+(names.length-6):'')+' (общий мир)');else if(!(room&&room.cb))setNet('В сети. Ждём остальных… (общий мир)')}
 let lastSend=0;
 let lastFull=0;
 function send(){if(!room)return;const now=Date.now();if(now-lastSend<200)return;lastSend=now;const full=now-lastFull>2000;if(full)lastFull=now;
@@ -912,7 +912,7 @@ function start(){au();cfg.name=(cfg.name||'').trim();
  sc(me.pid);loadBlocks();renderBuildbar();curQ=quality==='lo'?'lo':'hi';applyQ(curQ);const loaded=loadGame();resize();playing=true;setTimeout(checkPortrait,800);last=performance.now();frame();connect();
  if(loaded)toast('Игра сохранена — продолжаем с того же места!',3500);else{setTimeout(()=>toast('Где-то бродит золотой конь Писун — ищи золотой столб!',4000),1500);$('help').classList.add('on')}}
 $('go').onclick=start;
-const VER=12;
+const VER=13;cfg.room='семья';
 function checkUpd(){fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/версия (\d+)</);if(m&&+m[1]>VER){$('upd').style.display='block'}}).catch(()=>{})}
 setTimeout(checkUpd,4000);setInterval(checkUpd,90000);
 function toast2(t){const e=$('lmsg');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',3000)}

@@ -94,12 +94,17 @@ button{font:inherit;cursor:pointer;color:inherit}
 #ovSplat{background:radial-gradient(circle at 30% 40%,rgba(220,30,20,.85) 0 9%,transparent 10%),radial-gradient(circle at 62% 55%,rgba(220,30,20,.8) 0 12%,transparent 13%),radial-gradient(circle at 45% 70%,rgba(240,60,40,.7) 0 6%,transparent 7%),radial-gradient(circle at 70% 25%,rgba(220,30,20,.75) 0 5%,transparent 6%)}
 #ovPee{background:linear-gradient(rgba(255,230,40,.55),rgba(255,200,0,.75));color:#5a3d00;text-shadow:none}
 #ovSting{background:radial-gradient(transparent 50%,rgba(60,160,40,.55));color:#1d4a12;text-shadow:0 2px 0 #fff}
+#ovScratch{background:linear-gradient(115deg,transparent 40%,rgba(200,0,0,.7) 41% 42.5%,transparent 43.5% 46%,rgba(200,0,0,.7) 47% 48.5%,transparent 49.5% 52%,rgba(200,0,0,.7) 53% 54.5%,transparent 55.5%);align-items:flex-end;padding-bottom:18vh}
 #ovHunger{background:radial-gradient(transparent 55%,rgba(120,0,0,.5))}
 #help{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;border-radius:18px;padding:16px 20px;max-width:min(520px,90vw);font-size:15px;display:none}
 #help.on{display:block}
 #help h3{font:400 22px "Russo One",sans-serif;margin:0 0 6px}
 #help ul{margin:0;padding-left:18px}
 #help button{margin-top:10px;background:var(--gold);border:0;border-radius:12px;padding:10px 20px;font-weight:800}
+#rotb{position:absolute;left:62px;bottom:206px;height:44px;border-radius:22px;border:3px solid #fff;background:rgba(20,32,46,.6);color:#fff;font-weight:800;font-size:13px;padding:0 12px}
+#portrait{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;border-radius:18px;padding:16px 20px;text-align:center;font:400 20px/1.2 "Russo One",sans-serif;display:none;max-width:86vw}
+#portrait button{display:block;margin:12px auto 0;background:var(--gold);border:0;border-radius:12px;padding:12px 20px;font:700 16px Rubik,sans-serif}
+@media (orientation:portrait){#portrait.show{display:block}}
 #helpb{position:absolute;left:10px;bottom:206px;width:44px;height:44px;border-radius:50%;border:3px solid #fff;background:rgba(20,32,46,.6);color:#fff;font-weight:800}
 </style>
 <canvas id="game"></canvas>
@@ -122,6 +127,7 @@ button{font:inherit;cursor:pointer;color:inherit}
  <div id="ovPee" class="ov">Фу-у-у! Тебя обписал конь Писун!</div>
  <div id="ovSting" class="ov">Ай! Крапива жжётся!</div>
  <div id="ovHunger" class="ov"></div>
+ <div id="ovScratch" class="ov">Кот Коржик царапается! Бей его палкой!</div>
  <div id="btns" class="p">
   <button class="b big" data-a="jump">Прыжок</button>
   <button class="b" data-a="tomato">Помидор</button>
@@ -135,6 +141,8 @@ button{font:inherit;cursor:pointer;color:inherit}
  </div>
  <button class="b p" id="dogbtn" data-a="dog">Корги</button>
  <button class="p" id="helpb" data-a="help">?</button>
+ <button class="p" id="rotb" data-a="rot">Повернуть</button>
+ <div id="portrait" class="p">Поверни планшет горизонтально<button data-a="rot">Повернуть экран</button></div>
  <div id="dogmenu" class="p">
   <button data-d="come">Ко мне</button><button data-d="sit">Сидеть</button><button data-d="lie">Лежать</button><button data-d="beg">Служить</button>
   <button data-d="roll">На спинку</button><button data-d="voice">Голос</button><button data-d="sing">Караоке</button><button data-d="walk">Гуляй</button>
@@ -145,6 +153,7 @@ button{font:inherit;cursor:pointer;color:inherit}
   <li>Манеж с барьерами — рядом с началом. Разгонись и жми «Прыжок» перед барьером. Пройди все 6 по порядку на время.</li>
   <li>Ешь ягоды, яблоки, морковку и мясо, иначе проголодаешься. Морковкой и яблоками можно кормить лошадь.</li>
   <li>Найди палку и бей крапиву. Без палки крапива жжётся!</li>
+  <li>Серый кот Коржик — вредный: подкрадывается, прыгает и царапается. Стукни его палкой или помидором — убежит.</li>
   <li>Кидайся помидорами в братьев и сестру. Лук — для мишеней и охоты.</li>
   <li>Где-то бродит золотой конь Писун (ищи золотой столб). Кто первый его оседлает — может нажать «ПЫС!» рядом с другим игроком.</li>
   <li>Клавиатура: WASD, мышь, Пробел, E — взять, Q — сесть, F — помидор, R — лук, X — есть, G — ударить, P — пыс.</li></ul>
@@ -165,7 +174,7 @@ function fbm(x,y){let s=0,a=.5,f=1;for(let k=0;k<4;k++){s+=a*vnoise(x*f,y*f);f*=
 
 /* ---------- settings ---------- */
 let S={};try{S=JSON.parse(localStorage.getItem('lk2')||'{}')}catch(e){}
-const cfg={name:S.name||'',shirt:S.shirt||'#e8453c',helmet:S.helmet||'#1d1d1d',room:S.room||'семья',dog:S.dog||'Коржик',
+const cfg={name:S.name||'',shirt:S.shirt||'#e8453c',helmet:S.helmet||'#1d1d1d',room:S.room||'семья',dog:(!S.dog||S.dog==='Коржик')?'Кора':S.dog,
  horse:Object.assign({hname:'Звёздочка',breed:'skakun',coat:'#6b3a1e',mane:'#1b1b1b',mark:'star',saddle:'#5a2d0c',blanket:'#2f7de1',bridle:'#3b2414',wraps:'#ffffff',bonnet:'none',whip:'yes'},S.horse||{})};
 function save(){try{localStorage.setItem('lk2',JSON.stringify(cfg))}catch(e){}}
 const BREEDS={pony:{n:'Пони',s:.72,leg:.8,body:1.05,walk:4.5,run:9,jump:8.2},skakun:{n:'Скакун',s:1,leg:1.15,body:.9,walk:7,run:14,jump:9.6},arab:{n:'Арабская',s:.95,leg:1.05,body:.92,walk:7,run:13.5,jump:9.3},tyazh:{n:'Тяжеловоз',s:1.15,leg:.95,body:1.3,walk:5.5,run:10,jump:8.6},unicorn:{n:'Единорог',s:1,leg:1.1,body:.95,walk:7.5,run:15,jump:10.3}};
@@ -300,7 +309,7 @@ let AC=null;function au(){if(!AC){try{AC=new(window.AudioContext||window.webkitA
 function tone(f,d,type,v,f2,delay){const a=au();if(!a)return;const t0=a.currentTime+(delay||0),o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+d);g.gain.setValueAtTime(v||.15,t0);g.gain.exponentialRampToValueAtTime(.001,t0+d);o.connect(g).connect(a.destination);o.start(t0);o.stop(t0+d+.05)}
 let NB=null;function noise(d,fr,v,type){const a=au();if(!a)return;if(!NB){NB=a.createBuffer(1,a.sampleRate*2,a.sampleRate);const ch=NB.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1}const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=NB;s.loop=true;f.type=type||'lowpass';f.frequency.value=fr||1000;g.gain.setValueAtTime(v||.2,a.currentTime);g.gain.setValueAtTime(v||.2,a.currentTime+d*.7);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);s.connect(f).connect(g).connect(a.destination);s.start();s.stop(a.currentTime+d+.05)}
 function howl(f,d){const a=au();if(!a)return;const t0=a.currentTime,o=a.createOscillator(),lf=a.createOscillator(),lg=a.createGain(),fl=a.createBiquadFilter(),g=a.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f*.93,t0);o.frequency.linearRampToValueAtTime(f,t0+.06);lf.frequency.value=6;lg.gain.value=f*.025;lf.connect(lg).connect(o.frequency);fl.type='lowpass';fl.frequency.value=1500;fl.Q.value=4;g.gain.setValueAtTime(.001,t0);g.gain.linearRampToValueAtTime(.16,t0+.04);g.gain.setValueAtTime(.16,t0+d*.75);g.gain.exponentialRampToValueAtTime(.001,t0+d);o.connect(fl).connect(g).connect(a.destination);o.start(t0);lf.start(t0);o.stop(t0+d+.05);lf.stop(t0+d+.05)}
-const SFX={splat:()=>noise(.25,700,.45),throw:()=>tone(520,.15,'triangle',.1,200),bow:()=>tone(320,.14,'sawtooth',.1,110),pick:()=>tone(700,.1,'sine',.2,1150),eat:()=>{noise(.07,2200,.25);setTimeout(()=>noise(.07,2200,.25),130)},
+const SFX={meow:()=>{tone(650,.12,'triangle',.12,1000);tone(1000,.3,'triangle',.12,550,.12)},hiss:()=>noise(.35,4000,.18,'highpass'),splat:()=>noise(.25,700,.45),throw:()=>tone(520,.15,'triangle',.1,200),bow:()=>tone(320,.14,'sawtooth',.1,110),pick:()=>tone(700,.1,'sine',.2,1150),eat:()=>{noise(.07,2200,.25);setTimeout(()=>noise(.07,2200,.25),130)},
  neigh:()=>{tone(820,.5,'sawtooth',.07,420);tone(830,.5,'square',.03,400,.02)},pee:()=>noise(1.7,2600,.12,'bandpass'),bark:()=>{tone(480,.11,'sawtooth',.15,300);tone(470,.11,'sawtooth',.15,290,.18)},sting:()=>tone(900,.2,'square',.07,600),
  chop:()=>noise(.15,1400,.35),clean:()=>[523,659,784].forEach((f,i)=>tone(f,.18,'triangle',.15,0,i*.09)),fail:()=>tone(300,.45,'triangle',.15,140),jump:()=>tone(300,.15,'sine',.12,600),win:()=>[523,659,784,1046].forEach((f,i)=>tone(f,.25,'triangle',.15,0,i*.12))};
 
@@ -432,6 +441,7 @@ function updProj(dt){
   let hit=false;const g=groundAt(p.x,p.z);
   if(P.owner===me.pid){
    for(const a of ANI){if(!a.alive)continue;const dx=p.x-a.x,dz=p.z-a.z,dy=p.y-(a.y+.4);if(dx*dx+dz*dz+dy*dy<.45){hit=true;if(P.k==='arrow'){a.alive=0;a.rt=25;a.g.visible=false;burst(a.x,a.y+.4,a.z,a.k==='rabbit'?'#eee':'#fff',10,4);me.inv.meat++;toast('Добыча! Мясо +1');SFX.pick()}else{a.flee=3;burst(p.x,p.y,p.z,'#e0302a',8,4);SFX.splat()}break}}
+   if(!hit&&cat.st!=='flee'){const dx=p.x-cat.x,dz=p.z-cat.z,dy=p.y-(cat.y+.4);if(dx*dx+dz*dz+dy*dy<.5){hit=true;burst(p.x,p.y,p.z,P.k==='arrow'?'#8a8d93':'#e0302a',8,3);scareCat()}}
    if(!hit)for(const t of TARGETS){const dz=p.z-t.z;if(Math.abs(dz)<.3){const r=Math.hypot(p.x-t.x,p.y-t.y);if(r<.95){hit=true;const pts=r<.25?25:r<.47?15:r<.7?10:5;toast(pts===25?'В яблочко! +25':'Попал! +'+pts);SFX.clean();burst(p.x,p.y,p.z,P.k==='arrow'?'#f2c600':'#e0302a',8,3);break}}}
    if(!hit&&P.k==='tomato')for(const r of Object.values(R)){const dx=p.x-r.x,dz=p.z-r.z,dy=p.y-(r.y+(r.mnt?1.9:1));if(dx*dx+dz*dz+dy*dy<1){hit=true;burst(p.x,p.y,p.z,'#e0302a',14,5);SFX.splat();break}}
   }else if(P.k==='tomato'){const dy=p.y-(me.y+((me.mounted||me.prank)?1.9:1)),dx=p.x-me.x,dz=p.z-me.z;if(dx*dx+dz*dz+dy*dy<1){hit=true;flash('ovSplat',1800);SFX.splat();burst(p.x,p.y,p.z,'#e0302a',14,5);myGh.push({i:P.id,b:P.owner});const k=me.pid+':'+P.id;if(!seen.has('g'+k)){seen.add('g'+k);sc(P.owner).hit++}}}
@@ -458,8 +468,33 @@ function doPee(){if(!me.prank)return;let best=null,bd=10;for(const r of Object.v
  spray(fwd,tgt,1.6);SFX.neigh();toast(best?'ПЫС! Попал(а) в '+best.st.n+'!':'ПЫС! Но рядом никого…');
  setTimeout(()=>{if(!me.prank)return;myPe=myPe+1;myPc=0;me.prank=false;toast('Писун убежал прятаться. Ищите снова!',2600)},1800)}
 
+/* ---------- cat ---------- */
+function makeCat(){const g=new T.Group(),bd=new T.Group();g.add(bd);const G='#8a8d93',D='#5f6268';
+ box(.3,.28,.72,G,0,.36,0,bd);[-.18,.02,.2].forEach(z=>box(.31,.06,.08,D,0,.5,z,bd));box(.26,.1,.5,'#b9bcc2',0,.22,.05,bd);
+ const legs=[];[[1,1],[-1,1],[1,-1],[-1,-1]].forEach(([sx,sz])=>{const p=new T.Group();p.position.set(sx*.1,.24,sz*.26);bd.add(p);box(.08,.24,.08,G,0,-.12,0,p);legs.push(p)});
+ const hd=new T.Group();hd.position.set(0,.52,.42);bd.add(hd);box(.32,.27,.26,G,0,0,0,hd);box(.33,.05,.27,D,0,.1,0,hd);
+ [-1,1].forEach(s=>{const e=box(.09,.13,.05,G,s*.1,.18,-.03,hd);e.rotation.z=-s*.3;box(.06,.06,.02,'#8dff5a',s*.075,.03,.135,hd,0x336600);box(.18,.015,.01,'#eee',s*.15,-.05,.14,hd)});
+ box(.06,.04,.03,'#ff9ab0',0,-.03,.14,hd);
+ const tl=new T.Group();tl.position.set(0,.46,-.36);bd.add(tl);box(.07,.5,.07,G,0,.24,0,tl);box(.075,.08,.075,D,0,.4,0,tl);tl.rotation.x=-.35;
+ return {g,bd,legs,hd,tl,ph:0}}
+const cat={x:8,z:-6,y:FLAT,ry:0,st:'wander',t:25,wt:0,wx:8,wz:-6,sc:0,jt:0,said:0};let catM=null;
+function scareCat(){if(cat.st==='flee')return;cat.st='flee';cat.t=14;if(cat.y>groundAt(cat.x,cat.z)+.3){cat.x=me.x+Math.cos(me.ry)*1.2;cat.z=me.z-Math.sin(me.ry)*1.2}cat.y=groundAt(cat.x,cat.z);SFX.meow();setTimeout(SFX.hiss,250);burst(cat.x,cat.y+.5,cat.z,'#8a8d93',10,3);toast('Мя-а-ау! Коржик удрал!')}
+function updCat(dt){const c=cat,now=performance.now();c.t-=dt;let tx=c.x,tz=c.z,spd=0;const dme=Math.hypot(me.x-c.x,me.z-c.z);
+ const seat=me.prank?golden.seat:me.mounted?myHorse.seat:0;
+ if(c.st==='wander'){if(c.wt<=0){c.wx=c.x+(Math.random()-.5)*12;c.wz=c.z+(Math.random()-.5)*12;c.wt=2+Math.random()*3}c.wt-=dt;tx=c.wx;tz=c.wz;spd=1.6;
+  if(c.t<=0){c.st='stalk';c.t=30;if(dme>30){const a=Math.random()*6;c.x=me.x+Math.cos(a)*18;c.z=me.z+Math.sin(a)*18;if(Math.abs(c.x)>B0||Math.abs(c.z)>B0){c.x=me.x+4;c.z=me.z+4}}toast('Кот Коржик крадётся к тебе… Готовь палку!');SFX.meow()}}
+ else if(c.st==='stalk'){tx=me.x;tz=me.z;spd=dme>8?8:5;if(dme<1.9){c.st='cling';c.jt=.4;c.sc=.4;c.t=0;SFX.hiss()}if(c.t<=0){c.st='wander';c.t=20}}
+ else if(c.st==='cling'){const top=me.y+(seat?seat+.95:1.55);if(c.jt>0){c.jt-=dt;const k=1-c.jt/.4;c.x+=(me.x-c.x)*k;c.z+=(me.z-c.z)*k;c.y=c.y+(top-c.y)*k+Math.sin(k*Math.PI)*.4}else{c.x=me.x-Math.sin(me.ry)*.2;c.z=me.z-Math.cos(me.ry)*.2;c.y=top}
+  c.ry=me.ry;c.sc-=dt;if(c.sc<=0&&c.jt<=0){c.sc=2.2;me.hp=Math.max(1,me.hp-5);flash('ovScratch',900);SFX.hiss();if(!c.said){c.said=1;toast('Коржик вцепился! Жми «Ударить» палкой!',3000)}}
+  if(c.t<-14){c.st='flee';c.t=10;c.x=me.x+1.2;c.z=me.z;toast('Коржик наигрался и убежал.')}}
+ else if(c.st==='flee'){const a=Math.atan2(c.x-me.x,c.z-me.z);tx=c.x+Math.sin(a)*5;tz=c.z+Math.cos(a)*5;spd=8;if(c.t<=0){c.st='wander';c.t=25+Math.random()*35;c.said=0}}
+ if(c.st!=='cling'){if(spd>0){const dx=tx-c.x,dz=tz-c.z,l=Math.hypot(dx,dz);if(l>.3){const nx=c.x+dx/l*spd*dt,nz=c.z+dz/l*spd*dt;if(Math.abs(nx)<B0&&Math.abs(nz)<B0&&groundAt(nx,nz)>=WL-.5&&!blocked(nx,nz,groundAt(nx,nz),.2)){c.x=nx;c.z=nz}else c.wt=0;c.ry=Math.atan2(dx,dz)}else spd=0}c.y=groundAt(c.x,c.z)}
+ catM.g.position.set(c.x,c.y,c.z);catM.g.rotation.y=c.ry;catM.ph+=dt*(3+spd*3);
+ catM.legs.forEach((l,i)=>l.rotation.x=c.st==='cling'?(i<2?-1:1):Math.sin(catM.ph+(i===0||i===3?0:Math.PI))*Math.min(.9,spd*.2));
+ catM.tl.rotation.x=-.35+Math.sin(now/200)*(c.st==='cling'?.5:.15);catM.hd.rotation.y=c.st==='cling'?Math.sin(now/90)*.4:0}
+
 /* ---------- dog ---------- */
-const SONG=[['Я кор-ги, кор-ги, ры-жий пёс,',[60,62,64,62,60,64,65,67],{7:2}],['ко-рот-кий хвост и чёр-ный нос!',[67,65,64,62,64,65,64,62],{7:2}],['бе-гу за ло-ша-дью ту-да,',[60,62,64,65,67,69,67,65],{7:2}],['гав, гав, а-у-у, вот э-то да!',[72,72,69,67,65,64,62,62,60],{8:3}]].map(([t,n,bb])=>{const out=[];t.split(' ').forEach(w=>{const p=w.split('-');p.forEach((x,i)=>out.push(x+(i===p.length-1?' ':'')))});return out.map((x,i)=>[x,n[i],bb[i]])});
+const SONG=[['Я кор-ги Ко-ра, я не кот,',[60,62,64,62,60,64,65,67],{7:2}],['и э-то зна-ет весь на-род!',[67,65,64,62,64,65,64,62],{7:2}],['бе-гу за ло-ша-дью ту-да,',[60,62,64,65,67,69,67,65],{7:2}],['гав, гав, а-у-у, вот э-то да!',[72,72,69,67,65,64,62,62,60],{8:3}]].map(([t,n,bb])=>{const out=[];t.split(' ').forEach(w=>{const p=w.split('-');p.forEach((x,i)=>out.push(x+(i===p.length-1?' ':'')))});return out.map((x,i)=>[x,n[i],bb[i]])});
 let singTimers=[];
 function singSong(){singTimers.forEach(clearTimeout);singTimers=[];const K=$('kara'),beat=340;K.style.display='block';let t=0;
  SONG.forEach((line,li)=>{line.forEach(([syl,m,b],si)=>{singTimers.push(setTimeout(()=>{if(dogSt.a!=='sing')return;howl(440*Math.pow(2,(m+5-69)/12),(b||1)*beat/1000*.95);
@@ -467,7 +502,7 @@ function singSong(){singTimers.forEach(clearTimeout);singTimers=[];const K=$('ka
   K.querySelector('small').textContent=(cfg.dog||'Корги')+' поёт караоке'},t));t+=(b||1)*beat})});
  singTimers.push(setTimeout(()=>{K.style.display='none';if(dogSt.a==='sing'){dogSt.a='follow';toast((cfg.dog||'Корги')+' раскланивается. Браво!')}},t+600))}
 function dogCmd(c){const n=cfg.dog||'Корги';$('dogmenu').classList.remove('on');if(dogSt.a==='sing'&&c!=='sing'){$('kara').style.display='none';singTimers.forEach(clearTimeout)}
- const msg={come:n+' бежит к тебе!',sit:n+' сидит.',lie:n+' лежит.',beg:n+' служит! Дай ему вкусняшку.',roll:n+' лёг на спинку — почеши пузико!',voice:n+': Гав-гав!',sing:n+' поёт!',walk:n+' гуляет сам по себе.'};
+ const msg={come:n+' бежит к тебе!',sit:n+' сидит.',lie:n+' лежит.',beg:n+' служит! Дай ей вкусняшку.',roll:n+' легла на спинку — почеши пузико!',voice:n+': Гав-гав!',sing:n+' поёт!',walk:n+' гуляет сама по себе.'};
  dogSt.a=c==='come'?'follow':c;dogSt.t=c==='beg'?4:c==='roll'?3.5:c==='voice'?2:0;toast(msg[c]);if(c==='voice'){SFX.bark();setTimeout(SFX.bark,600)}if(c==='sing'){SFX.bark();singSong()}if(c==='come')SFX.bark()}
 function updDog(dt){const d=dogSt;let tx=me.x,tz=me.z,spd=0;
  if(d.t>0){d.t-=dt;if(d.t<=0&&['beg','roll','voice'].includes(d.a))d.a='follow'}
@@ -497,7 +532,8 @@ function doAct(){const n=nearest();if(!n)return;
 function doEat(){const order=[['meat',30,'Ням! Мясо'],['apple',18,'Хрум! Яблоко'],['carrot',14,'Хрум! Морковка'],['berry',9,'Ягодки']];for(const [k,v,t] of order)if(me.inv[k]>0){if(me.food>=99){toast('Ты не голоден(на)!');return}me.inv[k]--;me.food=Math.min(100,me.food+v);me.hp=Math.min(100,me.hp+5);SFX.eat();toast(t+' +'+v);return}toast('Еды нет! Собирай ягоды или охоться с луком.')}
 function doHit(){if(!me.stick)return;me.swing=1;SFX.chop();const fx=Math.sin(me.ry),fz=Math.cos(me.ry);let n=0;
  for(const ne of NETS){if(!ne.alive)continue;const dx=ne.x-me.x,dz=ne.z-me.z,d=Math.hypot(dx,dz);if(d<2.6&&(d<1||(dx*fx+dz*fz)/d>.2)){ne.alive=0;ne.t=40;window.__setNet(ne,0);burst(ne.x,ne.y+.6,ne.z,'#3a7a2a',16,4);n++}}
- if(n){me.nettles+=n;toast('Крапива скошена! Всего: '+me.nettles)}}
+ if(n){me.nettles+=n;toast('Крапива скошена! Всего: '+me.nettles)}
+ const cd=Math.hypot(cat.x-me.x,cat.z-me.z);if(cat.st==='cling'||(cd<2.8&&cat.st!=='flee'))scareCat()}
 function doMount(){if(me.prank){me.prank=false;myPc=0;myPe++;toast('Ты отпустил(а) Писуна. Он убежал!');return}
  if(me.mounted){me.mounted=false;horseSt.x=me.x;horseSt.z=me.z;horseSt.y=me.y;horseSt.ry=me.ry;me.x+=Math.cos(me.ry)*1.2;me.z-=Math.sin(me.ry)*1.2;if(!canGo(me.x,me.z)){me.x=horseSt.x;me.z=horseSt.z}return}
  const d=Math.hypot(horseSt.x-me.x,horseSt.z-me.z);if(d<3.2){me.mounted=true;me.x=horseSt.x;me.z=horseSt.z;me.y=horseSt.y;me.ry=horseSt.ry;SFX.neigh();return}
@@ -577,6 +613,7 @@ function action(a){switch(a){
  case'jump':if(me.ground){const B=BREEDS[cfg.horse.breed]||BREEDS.skakun;me.vy=me.prank?10.5:me.mounted?B.jump:8.3;me.ground=false;SFX.jump()}break;
  case'tomato':fire('tomato');break;case'bow':fire('arrow');break;case'mount':doMount();break;case'act':doAct();break;case'eat':doEat();break;case'hit':doHit();break;case'pee':doPee();break;
  case'whip':if(me.mounted&&me.stam>15&&me.boost<=0){me.boost=2.5;me.stam-=15;toast('Рывок!',900);tone(1200,.08,'square',.05,600)}break;
+ case'rot':goLandscape().then(ok=>{setTimeout(checkPortrait,400);if(!ok){portraitHidden=true;checkPortrait();toast('Не получилось повернуть само. Включи «Автоповорот» в шторке планшета и поверни его.',5000)}});break;
  case'dog':$('dogmenu').classList.toggle('on');break;case'help':$('help').classList.toggle('on');break}}
 
 /* ---------- main loop ---------- */
@@ -628,7 +665,7 @@ function frame(){if(!playing)return;requestAnimationFrame(frame);const now=perfo
  if(me.mounted){horseSt.x=me.x;horseSt.y=me.y;horseSt.z=me.z;horseSt.ry=me.ry}else horseSt.y=groundAt(horseSt.x,horseSt.z);
  myHorse.g.position.set(horseSt.x,horseSt.y,horseSt.z);myHorse.g.rotation.y=horseSt.ry;animHorse(myHorse,me.mounted?spd:0,dt,me.mounted&&!me.ground);
  const seat=me.prank?golden.seat:me.mounted?myHorse.seat:0;myAv.g.position.set(me.x,me.y+(seat?seat-.75:0),me.z);myAv.g.rotation.y=me.ry;myAv.stick.visible=me.stick;myAv.whip.visible=me.mounted&&cfg.horse.whip==='yes';animAvatar(myAv,spd,dt,!!seat,me.swing);
- updDog(dt);updRemotes(dt,owner);updProj(dt);
+ updDog(dt);updCat(dt);updRemotes(dt,owner);updProj(dt);
  for(const rf of ROOFS)rf.g.visible=!(me.x>rf.x0&&me.x<rf.x1&&me.z>rf.z0&&me.z<rf.z1);
  // day/night
  const day=.5+.5*Math.cos(Date.now()/1000/420*Math.PI*2),dl=.35+.65*day;hemi.intensity=.35+.6*day;sun.intensity=.15+.65*day;scene.background.copy(NIGHT).lerp(SKY,dl);scene.fog.color.copy(scene.background);
@@ -667,15 +704,21 @@ function loadGame(){try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');i
  yaw=s.yaw||0;pitch=s.pitch??.35;sc(me.pid).hit=s.hit||0;sc(me.pid).pee=s.pee||0;return true}catch(e){return false}}
 addEventListener('visibilitychange',()=>{if(document.hidden)saveGame()});addEventListener('pagehide',saveGame);
 setInterval(saveGame,3000);
+async function goLandscape(){try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen({navigationUI:'hide'})}catch(e){}
+ try{await screen.orientation.lock('landscape');return true}catch(e){return innerWidth>innerHeight}}
+let portraitHidden=false;
+function checkPortrait(){$('portrait').classList.toggle('show',playing&&!portraitHidden&&innerHeight>innerWidth)}
+addEventListener('resize',checkPortrait);
 /* ---------- start ---------- */
 function start(){au();cfg.name=(cfg.name||'').trim()||'Игрок';save();lobbyOn=false;$('lobby').style.display='none';$('hud').style.display='block';
- try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
+ goLandscape();
  myHorse=makeHorse(cfg.horse);scene.add(myHorse.g);myAv=makeAvatar(cfg.shirt,cfg.helmet);scene.add(myAv.g);const l=label(cfg.name);l.position.y=2.4;myAv.g.add(l);
  const hl=label(cfg.horse.hname||'Лошадь','#ffe08a');hl.scale.set(1.8,.45,1);hl.position.y=3.1/BREEDS[cfg.horse.breed].s;myHorse.g.add(hl);
  myDog=makeCorgi();scene.add(myDog.g);const dl=label(cfg.dog||'Корги','#ffd2a8');dl.scale.set(1.6,.4,1);dl.position.y=1.4;myDog.g.add(dl);
+ catM=makeCat();scene.add(catM.g);const cl=label('кот Коржик','#d7dbe2');cl.scale.set(1.6,.4,1);cl.position.y=1.2;catM.g.add(cl);
  golden=makeHorse(Object.assign({},cfg.horse,{breed:'skakun',mane:'#ff4d4d'}),true);scene.add(golden.g);const gl=label('Конь Писун','#ffd700');gl.position.y=3.3;golden.g.add(gl);
  goldenCol=new T.Mesh(new T.CylinderGeometry(.7,.7,40,10,1,true),new T.MeshBasicMaterial({color:0xffd200,transparent:true,opacity:.15,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}));scene.add(goldenCol);
- sc(me.pid);const loaded=loadGame();resize();playing=true;last=performance.now();frame();connect();
+ sc(me.pid);const loaded=loadGame();resize();playing=true;setTimeout(checkPortrait,800);last=performance.now();frame();connect();
  if(loaded)toast('Игра сохранена — продолжаем с того же места!',3500);else{setTimeout(()=>toast('Где-то бродит золотой конь Писун — ищи золотой столб!',4000),1500);$('help').classList.add('on')}}
 $('go').onclick=start;
 $('reset').onclick=()=>{const b=$('reset');if(!b.dataset.c){b.dataset.c=1;b.textContent='Точно? Нажми ещё раз';return}try{localStorage.removeItem(SKEY)}catch(e){}b.textContent='Сохранение стёрто';b.classList.add('ok')};
